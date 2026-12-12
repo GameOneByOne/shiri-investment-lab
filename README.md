@@ -2,36 +2,27 @@
 
 **一个关于时间与投资的小实验。**
 
-[![版本](https://img.shields.io/github/package-json/v/GameOneByOne/shiri-investment-lab?style=flat-square&label=%E7%89%88%E6%9C%AC&color=356849)](https://github.com/GameOneByOne/shiri-investment-lab)
-[![内测中](docs/badges/beta.svg)](https://shiriinvestment.top)
+**正式版 V1.0.0**
+
 [![构建状态](https://github.com/GameOneByOne/shiri-investment-lab/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/GameOneByOne/shiri-investment-lab/actions/workflows/check.yml)
 [![GitHub Stars](docs/badges/stars.svg)](https://github.com/GameOneByOne/shiri-investment-lab/stargazers)
 [![贡献者](docs/badges/contributors.svg)](https://github.com/GameOneByOne/shiri-investment-lab/graphs/contributors)
 
-🌐 **[在线体验](https://shiriinvestment.top)** · 🐛 **[反馈问题](https://github.com/GameOneByOne/shiri-investment-lab/issues)** · 💡 **[提出建议](https://github.com/GameOneByOne/shiri-investment-lab/issues/new)**
+🌐 正式站 **[www.shiriinvestment.top](https://www.shiriinvestment.top/)** · 🐛 **[反馈问题](https://github.com/GameOneByOne/shiri-investment-lab/issues)** · 💡 **[提出建议](https://github.com/GameOneByOne/shiri-investment-lab/issues/new)**
 
 如果当时开始定投，现在会怎样？如果从今天开始设定一个投资目标，未来又会走到哪里？拾日通过历史回测和目标记录，让这些问题变成看得见的曲线。
 
 ## 📈 历史定投回测
 
-选择起止时间、投入金额、定投周期和股票，查看按历史行情执行计划后的模拟收益与资产变化。
-
-- 支持搜索已采集的非 ST A 股，回测日期从 2023 年起。
-- 在曲线上标记分红送转，悬停查看具体方案和按持仓计算的应收金额。
-- 支持与上证指数对比，并切换日、月、年显示粒度。
-- 可导出回测结果。
-
-云端行情每天北京时间 00:05 开始追更，08:05 补充美股收盘后的日线；沿用现有限速和免费容量暂停规则。部署及进度查询见[每日更新运行说明](docs/daily-refresh.md)。
+使用真实的股票收盘价格，模拟定投结果，来看看哪一支股票是天选之子？
 
 ## 🎯 我的投资目标
 
-设置初始资产、定期投入和目标平均收益率，推算期末目标资产与收益。之后按自己的节奏记录账户实际资产，对照目标曲线，查看真实进度和同期差额。
-
-图表支持滚轮和触控板缩放，从完整计划放大至 7 天范围。
+设定自己的投资目标，不盲目追高，也不慌乱割肉，一步步的看看和自己的预期差多少？
 
 ## 💬 一起完善拾日
 
-网站仍处于内测阶段，欢迎通过页面右下角的“意见反馈”告诉我们使用问题和功能建议。无需登录，只需填写反馈内容；反馈仅供管理员查看。
+欢迎通过页面右下角的“意见反馈”提交使用问题和功能建议。无需登录，反馈仅供管理员查看。
 
 ## 🤝 参与贡献
 
@@ -49,6 +40,5 @@
 
 ## 📝 使用说明
 
-- “我的”投资计划和实际记录仅保存在当前浏览器，不跨设备同步。
-- 历史回测使用已采集的不复权收盘价，并按规则计入分红送转；不模拟交易税费、整手限制等全部实际交易条件。
-- 历史表现不代表未来收益，目标曲线也只是假设推算。拾日用于探索和记录，不构成投资建议。
+- 无需登录可使用全部功能
+- 数据全部存在本地，不会传到服务器
