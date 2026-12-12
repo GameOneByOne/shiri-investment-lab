@@ -53,24 +53,40 @@ async function stockOptions(plan){
  }catch(e){if(version===plan.version){plan.stocks=[];select.replaceChildren(new Option('加载失败，切换市场重试',''));message(e.message,true);}}
  finally{if(version===plan.version){plan.loading=false;select.disabled=state.busy||!plan.stocks?.length;}}
 }
+function renumberPlans(){
+ for(const [index,plan] of state.plans.entries()){
+  const number=index+1;
+  if(plan.number===number)continue;
+  plan.number=number;
+  plan.row.setAttribute('aria-label','定投计划 '+number);
+  plan.row.querySelector('.plan-number').textContent='计划 '+number;
+  plan.row.querySelector('.remove-plan').setAttribute('aria-label','删除计划 '+number);
+  for(const [key,label] of [['start','开始日期'],['end','结束日期'],['frequency','定投周期'],['amount','每次投入金额'],['market','股票类型'],['stock','股票名称']]){
+   field(plan.row,key).setAttribute('aria-label','计划 '+number+' '+label);
+  }
+  plan.row.querySelector('.plan-amount .sr-only').textContent='计划 '+number+' 每次投入金额';
+  const result=state.results.find(result=>result.id===plan.id);
+  if(result)result.name='计划 '+number+' · '+result.options.stock.name;
+ }
+}
 function addPlan(){
- const id=state.next++,row=document.createElement('div');row.className='plan-row';row.setAttribute('role','group');row.setAttribute('aria-label','定投计划 '+id);
- const plan={id,row,version:0,checked:true,color:id<=colors.length?colors[id-1]:`hsl(${((id-1)*137.508)%360} 48% 43%)`,selected:null};
- row.innerHTML=`<span class="plan-number">计划 ${id}</span>
- <div class="date-cell"><label for="plan-start-${id}">开始日期</label><input id="plan-start-${id}" data-field="start" aria-label="计划 ${id} 开始日期" type="date" value="2023-01-01"></div>
+ const id=state.next++,number=state.plans.length+1,row=document.createElement('div');row.className='plan-row';row.setAttribute('role','group');row.setAttribute('aria-label','定投计划 '+number);
+ const plan={id,number,row,version:0,checked:true,color:id<=colors.length?colors[id-1]:`hsl(${((id-1)*137.508)%360} 48% 43%)`,selected:null};
+ row.innerHTML=`<span class="plan-number">计划 ${number}</span>
+ <div class="date-cell"><label for="plan-start-${id}">开始日期</label><input id="plan-start-${id}" data-field="start" aria-label="计划 ${number} 开始日期" type="date" value="2023-01-01"></div>
  <span class="plan-date-arrow" aria-hidden="true">→</span>
- <div class="date-cell"><label for="plan-end-${id}">结束日期</label><input id="plan-end-${id}" data-field="end" aria-label="计划 ${id} 结束日期" type="date" value="${currentMarketDate()}"></div>
- <div class="plan-schedule"><select data-field="frequency" aria-label="计划 ${id} 定投周期"><option value="monthly">每月</option><option value="weekly">每周</option><option value="daily">每个交易日</option></select><select data-field="schedule" aria-label="每月几号"></select></div>
- <label class="plan-amount"><span class="sr-only">计划 ${id} 每次投入金额</span><input data-field="amount" aria-label="计划 ${id} 每次投入金额" type="number" min="1" max="100000000" step="any" placeholder="每次投入" inputmode="decimal"><span data-unit>元</span></label>
- <select data-field="market" aria-label="计划 ${id} 股票类型"><option value="cn">A股</option><option value="hk">港股</option><option value="us">美股</option></select>
- <select data-field="stock" aria-label="计划 ${id} 股票名称" disabled><option value="">正在加载…</option></select>
- <button class="remove-plan" type="button" aria-label="删除计划 ${id}" title="删除计划">×</button>`;
+ <div class="date-cell"><label for="plan-end-${id}">结束日期</label><input id="plan-end-${id}" data-field="end" aria-label="计划 ${number} 结束日期" type="date" value="${currentMarketDate()}"></div>
+ <div class="plan-schedule"><select data-field="frequency" aria-label="计划 ${number} 定投周期"><option value="monthly">每月</option><option value="weekly">每周</option><option value="daily">每个交易日</option></select><select data-field="schedule" aria-label="每月几号"></select></div>
+ <label class="plan-amount"><span class="sr-only">计划 ${number} 每次投入金额</span><input data-field="amount" aria-label="计划 ${number} 每次投入金额" type="number" min="1" max="100000000" step="any" placeholder="每次投入" inputmode="decimal"><span data-unit>元</span></label>
+ <select data-field="market" aria-label="计划 ${number} 股票类型"><option value="cn">A股</option><option value="hk">港股</option><option value="us">美股</option></select>
+ <select data-field="stock" aria-label="计划 ${number} 股票名称" disabled><option value="">正在加载…</option></select>
+ <button class="remove-plan" type="button" aria-label="删除计划 ${number}" title="删除计划">×</button>`;
  state.plans.push(plan);$('#plan-list').append(row);schedule(row);refreshDateBounds();
  for(const input of row.querySelectorAll('input[type=date]'))enhanceDateInput(input);
  field(row,'frequency').addEventListener('change',()=>schedule(row));
  field(row,'market').addEventListener('change',()=>{row.querySelector('[data-unit]').textContent=markets[field(row,'market').value].unit;stockOptions(plan);});
  field(row,'stock').addEventListener('change',()=>{plan.selected=plan.stocks?.find(s=>s.symbol===field(row,'stock').value)||null;});
- row.querySelector('.remove-plan').addEventListener('click',()=>{plan.version++;state.plans=state.plans.filter(p=>p!==plan);state.results=state.results.filter(p=>p.id!==id);state.valuations.delete(id);row.remove();if(!state.plans.length)addPlan();renderToggles();renderResult();});
+ row.querySelector('.remove-plan').addEventListener('click',()=>{plan.version++;state.plans=state.plans.filter(p=>p!==plan);state.results=state.results.filter(p=>p.id!==id);state.valuations.delete(id);row.remove();if(!state.plans.length)addPlan();renumberPlans();renderToggles();renderResult();});
  enhanceStockSelect(field(row,'stock'));
  stockOptions(plan);return plan;
 }
@@ -79,7 +95,7 @@ function busy(value){
  state.busy=value;$('#run-button').disabled=value;$('#add-plan').disabled=value;$('#run-label').textContent=value?'正在计算各项计划…':'那么现在会？';
  for(const p of state.plans)for(const el of p.row.querySelectorAll('input,select,button'))el.disabled=value||(el===field(p.row,'stock')&&(p.loading||!p.stocks?.length));
  currencySelect.disabled=value;
- $('#export-button').disabled=value||!state.group;$('#benchmark-toggle').disabled=value||state.results.some(p=>p.options.market!=='cn');
+ $('#export-button').disabled=value||!state.group;
  $('#chart-container').setAttribute('aria-busy',String(value));
 }
 function optionsFor(plan){
@@ -89,15 +105,15 @@ function optionsFor(plan){
  if(!Number.isFinite(amount)||amount<1||amount>1e8)throw new Error('每次投入金额需在 1 至 1 亿之间。');
  return {start,end,amount,market:field(row,'market').value,frequency:field(row,'frequency').value,weekday:Number(field(row,'schedule').value),monthday:Number(field(row,'schedule').value),stock:{...plan.selected}};
 }
-async function calculate(plan,options,compare){
- let stock,coverage,dividends,index=null;
+async function calculate(plan,options){
+ let stock,coverage,dividends;
  if(options.market==='cn'){
-  [stock,coverage,dividends,index]=await Promise.all([
+  [stock,coverage,dividends]=await Promise.all([
    options.stock.firstDate&&options.end<options.stock.firstDate?Promise.resolve({bars:[]}):api.history(options.stock.symbol,options),
-   api.dataStatus(options.stock.symbol),api.dividends(options.stock.symbol,options),compare?api.history('sh000001',options):Promise.resolve(null)]);
+   api.dataStatus(options.stock.symbol),api.dividends(options.stock.symbol,options)]);
  }else({stock,coverage,dividends}=await api.foreignSnapshot(options.market,options.stock.symbol,options));
  if(options.stock.kind!=='指数'&&coverage?.dividends?.status!=='collected')throw new Error('分红数据尚未采集完成，暂不能计算含分红收益。');
- return {id:plan.id,name:'计划 '+plan.id+' · '+options.stock.name,color:plan.color,checked:plan.checked,options,result:simulate(options,stock.bars,index?.bars||[],dividends?.events||[])};
+ return {id:plan.id,name:'计划 '+plan.number+' · '+options.stock.name,color:plan.color,checked:plan.checked,options,result:simulate(options,stock.bars,[],dividends?.events||[])};
 }
 async function valuePlans(plans,target){
  const ranges=new Map();
@@ -121,7 +137,6 @@ currencySelect.addEventListener('change',async ()=>{
  if(target===state.currency||state.busy)return;
  if(!state.results.length){
   state.currency=target;
-  $('#hero-value span').textContent=markets[target].unit;
   return;
  }
  busy(true);showCurrencyStatus('正在读取历史汇率…');
@@ -142,43 +157,45 @@ async function run(){
   for(const plan of state.plans){
    // An untouched row is a draft; a partially entered plan must pass validation.
    if(!field(plan.row,'amount').value&&!field(plan.row,'stock').value)continue;
-   try{jobs.push({plan,options:optionsFor(plan)});}catch(e){throw new Error('计划 '+plan.id+'：'+e.message);}
+   try{jobs.push({plan,options:optionsFor(plan)});}catch(e){throw new Error('计划 '+plan.number+'：'+e.message);}
   }
   if(!jobs.length)throw new Error('请至少填写一条计划的金额和标的。');
  }catch(e){message(e.message,true);return;}
  busy(true);showCurrencyStatus('');message('正在读取已采集行情，收益在当前浏览器中独立计算。');
  try{
-  if(jobs.some(job=>job.options.market!=='cn'))$('#benchmark-toggle').checked=false;
   const results=[]; // Bound requests to one plan at a time, without contacting collection sources.
-  for(const job of jobs){try{results.push(await calculate(job.plan,job.options,$('#benchmark-toggle').checked));}catch(e){throw new Error('计划 '+job.plan.id+'：'+e.message);}}
+  for(const job of jobs){try{results.push(await calculate(job.plan,job.options));}catch(e){throw new Error('计划 '+job.plan.number+'：'+e.message);}}
   const valuations=await valuePlans(results,state.currency);
   state.results=results;state.valuations=valuations;
-  if(field(state.plans.at(-1).row,'stock').value||field(state.plans.at(-1).row,'amount').value)addPlan();
   renderToggles();renderResult();
  }catch(e){message(e.message,true);}
  finally{busy(false);}
 }
 $('#investment-form').addEventListener('submit',e=>{e.preventDefault();run();});
-$('#benchmark-toggle').addEventListener('change',()=>{if(state.results.length)run();});
 function renderToggles(){
  const box=$('#plan-toggles');box.replaceChildren();
  for(const result of state.results){
   const label=document.createElement('label'),input=document.createElement('input'),swatch=document.createElement('i');
   input.type='checkbox';input.checked=result.checked;input.setAttribute('aria-label',result.name+' 参与合计');swatch.style.background=result.color;
-  label.append(input,swatch,document.createTextNode(result.name+'（'+markets[result.options.market].unit+'投入）'));box.append(label);
+  label.append(input,swatch,document.createTextNode(result.name));box.append(label);
   input.addEventListener('change',()=>{result.checked=input.checked;const plan=state.plans.find(p=>p.id===result.id);if(plan)plan.checked=input.checked;renderResult();});
  }
+}
+function setReturnStat(selector,value,label){
+ const stat=$(selector);
+ stat.textContent=label;
+ if(value>0)stat.dataset.returnSign='positive';
+ else if(value<0)stat.dataset.returnSign='negative';
+ else delete stat.dataset.returnSign;
 }
 function renderResult(){
  state.groups=combinePlans(state.results.filter(p=>p.checked).map(p=>state.valuations.get(p.id)),state.currency);
  const group=state.groups[0],currency=markets[state.currency];state.group=group;
  const last=group?.last||{profit:0,assets:0,contributed:0,rate:0};
- const hero=$('#hero-value');hero.replaceChildren(document.createTextNode(signed(last.profit)));const unit=document.createElement('span');unit.textContent=currency.unit;hero.append(unit);hero.classList.toggle('negative',last.profit<0);
+ setReturnStat('#stat-profit',last.profit,group?currency.sign+' '+signed(last.profit):'—');
+ setReturnStat('#stat-rate',last.rate,group?percent(last.rate):'—');
  $('#period-years').textContent=group?group.series[0].date+' — '+group.last.date:'—';
- $('#stat-invested').textContent=currency.sign+' '+money.format(last.contributed);$('#stat-assets').textContent=currency.sign+' '+money.format(last.assets);$('#stat-rate').textContent=percent(last.rate);$('#stat-count').textContent=(group?.count||0)+' 次';
- $('#actual-range').textContent=group?group.members.map(p=>p.name+'：'+p.options.start+' 至 '+p.options.end+'，首笔执行 '+(p.result.firstPurchase||'尚未执行')).join('；')+'。':'';
- $('#data-dimensions').hidden=false;$('#data-dimensions').textContent='不复权收盘价；现金分红保留为现金，送转和拆并股计入持股。计划结束后按最后可用行情估值并保留至合计区间末尾。各计划曲线及合计均按所选币种显示。每笔投入按执行日参考汇率折算，资产按估值日汇率折算。';
- $('#benchmark-legend').hidden=!$('#benchmark-toggle').checked||state.results.some(p=>p.options.market!=='cn');
+ $('#stat-invested').textContent=currency.sign+' '+money.format(last.contributed);$('#stat-assets').textContent=currency.sign+' '+money.format(last.assets);$('#stat-count').textContent=(group?.count||0)+' 次';
  $('#export-button').disabled=state.busy||!group;
  if(!group){$('#chart').replaceChildren();$('#chart-tooltip').hidden=true;message(state.results.length?'勾选下方计划，查看曲线和合计。':'填写标的和金额，开始查看收益曲线。');return;}
  $('#chart-state').hidden=true;drawChart();
@@ -194,14 +211,13 @@ function drawChart(){
  const x=date=>pixel(L+(span?(Date.parse(date)-first)/span*(W-L-R):(W-L-R)/2));
  const series=group.members.map(p=>({name:p.name,color:p.color,points:data.map(d=>({date:d.date,value:d.values[p.id]?.[metric]||0,events:d.values[p.id]?.date===d.date?d.values[p.id].events:[]}))}));
  series.push({name:'所选计划合计',color:'#293f32',total:true,points:data.map(d=>({date:d.date,value:d[metric]}))});
- if($('#benchmark-toggle').checked&&group.members.every(p=>p.options.market==='cn'))series.push({name:'上证指数',color:'#b68d62',benchmark:true,points:data.map(d=>({date:d.date,value:d[metric==='profit'?'benchmarkProfit':'benchmarkAssets']}))});
  const scale=chartScale(series.flatMap(s=>s.points.map(p=>p.value))),y=v=>pixel(T+(scale.hi-v)/(scale.hi-scale.lo)*(H-T-B));
  let html=`<text x="${L-12}" y="14" text-anchor="end" fill="var(--theme-muted, #7b8e61)" font-size="12">${currency.code}</text>`;
  for(const v of scale.ticks){const label=Math.abs(v)>=1e8?(v/1e8).toFixed(1)+'亿':Math.abs(v)>=1e4?(v/1e4).toFixed(1)+'万':Number(v.toPrecision(4));html+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#b8c29c" stroke-dasharray="2 6"/><text x="${L-12}" y="${y(v)+4}" text-anchor="end" fill="#7b8e61" font-size="12">${label}</text>`;}
  for(let i=0;i<Math.min(5,data.length);i++){const d=data[Math.round(i*(data.length-1)/Math.max(1,Math.min(5,data.length)-1))];html+=`<text x="${x(d.date)}" y="${H-10}" text-anchor="middle" fill="#7b8e61" font-size="12">${d.date.slice(0,7)}</text>`;}
- for(const s of series){const path=s.points.map((p,i)=>(i?'L':'M')+x(p.date).toFixed(2)+','+y(p.value).toFixed(2)).join(' ');html+=`<path data-curve="${s.total?'total':s.benchmark?'benchmark':'plan'}" d="${path}" fill="none" stroke="${s.color}" stroke-width="${s.total?4:2}" stroke-dasharray="${s.total?'8 4':s.benchmark?'4 4':'none'}" stroke-linejoin="miter" stroke-linecap="square"/>`;if(data.length===1)html+=`<rect x="${x(data[0].date)-4}" y="${y(s.points[0].value)-4}" width="8" height="8" fill="${s.color}"/>`;}
+ for(const s of series){const path=s.points.map((p,i)=>(i?'L':'M')+x(p.date).toFixed(2)+','+y(p.value).toFixed(2)).join(' ');html+=`<path data-curve="${s.total?'total':'plan'}" d="${path}" fill="none" stroke="${s.color}" stroke-width="${s.total?4:2}" stroke-dasharray="${s.total?'8 4':'none'}" stroke-linejoin="miter" stroke-linecap="square"/>`;if(data.length===1)html+=`<rect x="${x(data[0].date)-4}" y="${y(s.points[0].value)-4}" width="8" height="8" fill="${s.color}"/>`;}
  html+=`<line id="crosshair" y1="${T}" y2="${H-B}" stroke="#6f8455" stroke-width="2" stroke-dasharray="4 4" visibility="hidden"/><rect id="chart-hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" tabindex="0" role="slider" aria-label="浏览曲线日期，使用左右方向键" aria-valuemin="0" aria-valuemax="${data.length-1}" aria-valuenow="0"/>`;
- for(const s of series.filter(s=>!s.total&&!s.benchmark))s.points.forEach((p,i)=>{if(p.events?.length)html+=`<g class="dividend-marker" data-index="${i}" tabindex="0" role="button" aria-label="${p.date} 分红送转，查看方案"><rect x="${x(p.date)-10}" y="${y(p.value)-10}" width="20" height="20" fill="transparent"/><rect x="${x(p.date)-4}" y="${y(p.value)-4}" width="8" height="8" fill="${s.color}" stroke="#faf6de" stroke-width="2"/></g>`;});
+ for(const s of series.filter(s=>!s.total))s.points.forEach((p,i)=>{if(p.events?.length)html+=`<g class="dividend-marker" data-index="${i}" tabindex="0" role="button" aria-label="${p.date} 分红送转，查看方案"><rect x="${x(p.date)-10}" y="${y(p.value)-10}" width="20" height="20" fill="transparent"/><rect x="${x(p.date)-4}" y="${y(p.value)-4}" width="8" height="8" fill="${s.color}" stroke="#faf6de" stroke-width="2"/></g>`;});
  svg.innerHTML=html;
  $('#sampling-note').textContent=state.granularity==='day'?'按日显示':state.granularity==='month'?'按月显示期末值':'按年显示期末值';
  const hit=$('#chart-hit'),tip=$('#chart-tooltip');tip.hidden=true;let selected=0;

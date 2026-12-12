@@ -2,13 +2,15 @@ import './i18n.mjs?v=chart-currency-v1';
 import {portfolioStore as store,accountReady} from './cloud-store.mjs';
 import {syncLabel} from './account.mjs?v=chart-currency-v1';
 import {project} from './projection.mjs';
-import {chartScale} from './chart-scale.mjs';
+import {chartScale,viewportTicks} from './chart-scale.mjs?v=hundred-ticks';
 import {panTimeRange,panValueRange} from './chart-pan.mjs';
 import {DAY,zoomChartView} from './chart-zoom.mjs?v=restore-full-view';
 import {currentMarketDate} from './dates.mjs';
 import {enhanceDateInput} from './pixel-date.mjs?v=1';
 const $=s=>document.querySelector(s),today=currentMarketDate();
 const money=n=>'¥ '+new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n);
+const contributionFormat=new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const axisFormat=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:0});
 const defaults={start:today,years:5,initial:0,amount:1000,frequency:'monthly',rate:6,rateUnit:'yearly'};
 const metric='assets';
 let plan={...defaults},records=[],result,viewport=null,valueViewport=null,dragState=null,chartGeometry,zoomFrame;
@@ -64,7 +66,7 @@ function render(){
   viewport=null;valueViewport=null;
   result=project(plan,records,today);const final=result.expected.at(-1),latest=result.latest;
   $('#projection-range').textContent=plan.start+' — '+result.end;
-  $('#forecast-assets').textContent=money(final.assets);$('#forecast-profit').textContent=money(final.profit);$('#forecast-invested').textContent=money(final.invested);
+  $('#forecast-assets').textContent=money(final.assets);$('#forecast-profit').textContent=money(final.profit);$('#forecast-invested').textContent='¥ '+contributionFormat.format(final.invested);
   $('#progress-date').textContent=latest?'最新纪录至 '+latest.date:'尚无实际记录';
   const target=latest?result.expected.find(p=>p.date===latest.date):null;
   $('#actual-assets').textContent=latest?money(latest.assets):'—';$('#current-target').textContent=target?money(target.assets):'—';
@@ -88,16 +90,14 @@ function render(){
 }
 function draw(){
   if(!result)return;
-  const svg=$('#projection-chart'),W=Math.max(300,svg.clientWidth||800),H=320,L=64,R=22,T=25,B=38,pw=W-L-R,ph=H-T-B;
+  const svg=$('#projection-chart'),W=Math.max(300,svg.clientWidth||800),H=320,R=22,T=25,B=38,ph=H-T-B;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const chartEnd=$('#p-chart-range').value==='recorded'&&result.latest?result.latest.date:result.end;
   const bounds={start:Date.parse(plan.start),end:Date.parse(chartEnd)};
   viewport??={...bounds};
   const {start,end}=viewport,span=end-start;
   $('#p-chart-reset').hidden=Math.abs(start-bounds.start)<1&&Math.abs(end-bounds.end)<1&&!valueViewport;
-  chartGeometry={W,L,pw,bounds,T,ph};
   const pixel=v=>Math.round(v/2)*2;
-  const x=d=>pixel(L+(span?(Date.parse(d)-start)/span*pw:pw/2));
   const first=Math.max(0,Math.floor((start-bounds.start)/DAY)),last=Math.min(result.expected.length-1,Math.ceil((end-bounds.start)/DAY));
   const visible=result.expected.slice(first,last+1);
   const indices=new Set([0,visible.length-1]);const stride=Math.max(1,Math.floor(visible.length/250));for(let i=0;i<visible.length;i+=stride)indices.add(i);
@@ -112,15 +112,17 @@ function draw(){
       if(i){const previous=rows[i-1],pt=Date.parse(previous.date);for(const edge of [start,end])if(pt<edge&&t>edge)values.push(previous[metric]+(p[metric]-previous[metric])*(edge-pt)/(t-pt));}
     }
   }
-  const automatic=chartScale(values);
+  const automatic=chartScale(values,100);
   const {lo,hi}=valueViewport??automatic;
-  const ticks=valueViewport?Array.from({length:5},(_,i)=>lo+(hi-lo)*i/4):automatic.ticks;
-  chartGeometry.values={lo,hi};
+  const ticks=valueViewport?viewportTicks(valueViewport,100):automatic.ticks;
+  const labels=ticks.map(value=>axisFormat.format(value));
+  const L=Math.max(64,...labels.map(label=>label.length*8+14)),pw=W-L-R;
+  chartGeometry={W,L,pw,bounds,T,ph,values:{lo,hi}};
+  const x=d=>pixel(L+(span?(Date.parse(d)-start)/span*pw:pw/2));
   const y=v=>pixel(T+(hi-v)/(hi-lo)*ph);
   const path=rows=>rows.map((p,i)=>`${i?'L':'M'}${x(p.date)},${y(p[metric])}`).join(' ');
-  const number=n=>Math.abs(n)>=1e8?(n/1e8).toFixed(1)+'亿':Math.abs(n)>=10000?(n/10000).toFixed(1)+'万':new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n);
   let html=`<defs><clipPath id="projection-clip"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath></defs>`;
-  for(const v of ticks)html+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" class="${v===0?'projection-zero':'projection-grid'}" stroke-dasharray="2 6"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end" font-size="12">${number(v)}</text>`;
+  for(const [index,v] of ticks.entries())html+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" class="${v===0?'projection-zero':'projection-grid'}" stroke-dasharray="2 6"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end" font-size="12">${labels[index]}</text>`;
   for(let i=0;i<(span?4:1);i++){const t=Math.round((start+span*i/3)/DAY)*DAY;const d=new Date(t).toISOString().slice(0,10);html+=`<text x="${span?L+pw*i/3:L+pw/2}" y="${H-10}" text-anchor="middle" font-size="12">${span<=120*86400000?d.slice(5):d.slice(0,7)}</text>`;}
   html+=`<g clip-path="url(#projection-clip)"><path d="${path(expected)} L${x(expected.at(-1).date)},${y(0)} L${x(expected[0].date)},${y(0)} Z" class="projection-area" fill-opacity=".25"/><path d="${path(expected)}" fill="none" class="projection-forecast-line" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="square" stroke-linejoin="miter"/>`;
   if(expected.length===1)html+=`<rect x="${x(plan.start)-4}" y="${y(expected[0][metric])-4}" width="8" height="8" class="projection-forecast-point"/>`;
