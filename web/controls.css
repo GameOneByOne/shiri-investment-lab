@@ -30,7 +30,10 @@
 }
 .pixel-theme .plan-row .date-cell input {
   padding-block: 0;
-  border-top: 2px solid transparent;
+  padding-inline-start: 8px;
+  border: 2px solid #6f8158;
+  background-color: #fffce7;
+  box-shadow: 2px 2px 0 #c4caa4;
 }
 .pixel-theme .plan-row .date-cell input::-webkit-date-and-time-value {
   margin: 0;
@@ -43,6 +46,38 @@
 .pixel-theme .chart-toolbar {
   flex-wrap: wrap;
 }
+.pixel-theme .result-top {
+  gap: 16px;
+}
+.pixel-theme .result-top .period-stamp {
+  padding-bottom: 0;
+  max-width: none;
+}
+.pixel-theme .result-panel .stats-grid strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 761px) {
+  .pixel-theme .result-panel .stats-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.result-panel {
+  --return-red: #a82c35;
+  --return-green: #24653e;
+}
+html[data-theme=night] .result-panel {
+  --return-red: #ff9292;
+  --return-green: #78dfaa;
+}
+html:lang(zh) :is(#stat-profit, #stat-rate)[data-return-sign=positive],
+html:lang(en) :is(#stat-profit, #stat-rate)[data-return-sign=negative] {
+  color: var(--return-red);
+}
+html:lang(zh) :is(#stat-profit, #stat-rate)[data-return-sign=negative],
+html:lang(en) :is(#stat-profit, #stat-rate)[data-return-sign=positive] {
+  color: var(--return-green);
+}
 .pixel-theme .chart-display-controls,
 .pixel-theme .chart-currency {
   display: flex;
@@ -53,14 +88,25 @@
   flex-wrap: wrap;
   margin-inline-start: auto;
 }
-.pixel-theme .chart-currency select {
+.pixel-theme .chart-display-controls :is(.chart-currency select, .granularity-tabs) {
+  box-sizing: border-box;
   min-height: 36px;
-  padding: 0 6px;
   border: 2px solid var(--theme-border, #7d9061);
   border-radius: 0;
   background: var(--theme-well, #ecefc9);
   color: var(--theme-ink, #304a34);
   box-shadow: 2px 2px 0 var(--theme-shadow, #c4caa4);
+}
+.pixel-theme .chart-currency select {
+  padding: 0 6px;
+}
+.pixel-theme .chart-display-controls .granularity-tabs {
+  align-items: stretch;
+}
+html[data-theme] .pixel-theme .workspace .chart-display-controls .granularity-tabs > button[data-granularity] {
+  padding-block: 0;
+  border: 0;
+  box-shadow: none;
 }
 .pixel-theme .chart-currency-status {
   text-align: end;

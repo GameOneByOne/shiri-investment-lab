@@ -50,9 +50,6 @@
     margin-block-start: auto;
   }
 
-  .pixel-theme .plan-row input[type=date] {
-    padding-inline-start: 2px;
-  }
 }
 
 @media (max-width: 760px) {
